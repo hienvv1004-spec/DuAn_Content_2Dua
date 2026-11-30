@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FAF8F5">
+<title>Dự Án Content 2 Đứa — Trợ Lý Quay & Đăng</title>
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-soft: #F3EFEA;
+    --ink: #1F1D1B;
+    --ink-muted: #6B6560;
+    --border: #E8E2DA;
+    --accent: #C85A44;
+    --accent-soft: #FCEEEB;
+    --gold: #C28A2E;
+    --gold-soft: #FDF5E6;
+    --blue: #2F6FA8;
+    --blue-soft: #EAF3FB;
+    --green: #2B7A54;
+    --green-soft: #E8F5EE;
+    --purple: #7B4DA8;
+    --purple-soft: #F3ECF9;
+    --radius: 16px;
+    --shadow: 0 2px 10px rgba(31,29,27,0.05);
+    --nav-h: 68px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  body {
+    padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px));
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(250,248,245,0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand-title { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .brand-sub { font-size: 12px; color: var(--ink-muted); margin: 1px 0 0; }
+  .pill-stat {
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Main Views */
+  .view { display: none; padding: 14px 14px 10px; animation: fadeIn .18s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .card-soft {
+    background: var(--surface-soft);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  /* Summary Grid */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 6px; text-align: center;
+  }
+  .stat-num { font-size: 20px; font-weight: 800; line-height: 1.1; }
+  .stat-lbl { font-size: 11px; color: var(--ink-muted); margin-top: 3px; }
+  .progress-wrap { background: var(--surface-soft); height: 8px; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .progress-bar { background: linear-gradient(90deg, var(--accent), #E07A5F); height: 100%; border-radius: 99px; transition: width .3s ease; }
+
+  /* Chips / Tabs */
+  .scroll-row {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .scroll-row::-webkit-scrollbar { display: none; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    white-space: nowrap; cursor: pointer; flex-shrink: 0;
+  }
+  .chip.active { background: var(--ink); color: #FFF; border-color: var(--ink); }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  }
+  .b-S { background: var(--accent-soft); color: var(--accent); }
+  .b-D { background: var(--gold-soft); color: #9A6712; }
+  .b-C { background: var(--purple-soft); color: var(--purple); }
+  .b-V { background: var(--blue-soft); color: var(--blue); }
+
+  .status-btn {
+    border: none; border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .st-0 { background: #EFECE7; color: #5E5852; }
+  .st-1 { background: #FFF0D4; color: #9E6200; }
+  .st-2 { background: #E3F0FC; color: #1E609A; }
+  .st-3 { background: #E3F6EC; color: #1E7049; }
+
+  /* Video Card */
+  .vid-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .vid-title { font-size: 15px; font-weight: 700; margin: 6px 0 4px; line-height: 1.35; }
+  .vid-meta { font-size: 12.5px; color: var(--ink-muted); }
+  .vid-actions {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+  }
+  .platform-checks { display: flex; gap: 8px; }
+  .plat-chk {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); cursor: pointer; user-select: none;
+  }
+  .plat-chk.done { background: var(--green-soft); border-color: #A8DFC2; color: var(--green); }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #FFF; border-color: var(--accent); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-block { width: 100%; }
+
+  /* Checklist */
+  .chk-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid var(--border); cursor: pointer;
+  }
+  .chk-item:last-child { border-bottom: none; }
+  .chk-box {
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid #C9C1B8;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    margin-top: 1px; font-size: 13px; font-weight: 800; color: #FFF;
+  }
+  .chk-item.checked .chk-box { background: var(--green); border-color: var(--green); }
+  .chk-item.checked .chk-txt { text-decoration: line-through; color: var(--ink-muted); }
+
+  /* Script View & Voice Mode */
+  .scene-row {
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; margin-bottom: 10px; background: var(--surface);
+  }
+  .scene-time {
+    display: inline-block; font-size: 11px; font-weight: 800;
+    background: var(--ink); color: #FFF; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px;
+  }
+  .scene-cam { font-size: 13px; color: var(--blue); background: var(--blue-soft); padding: 7px 10px; border-radius: 8px; margin-bottom: 8px; }
+  .scene-vo { font-size: 15px; color: var(--ink); line-height: 1.6; }
+  .scene-text { font-size: 12.5px; color: var(--accent); font-weight: 700; margin-top: 8px; background: var(--accent-soft); padding: 6px 10px; border-radius: 8px; }
+
+  /* Teleprompter / Voice-over Reading Mode */
+  body.voice-mode .scene-cam, body.voice-mode .scene-text { display: none; }
+  body.voice-mode .scene-row { padding: 16px; border-left: 4px solid var(--accent); }
+  body.voice-mode .scene-vo { font-size: 19px; line-height: 1.75; font-weight: 500; }
+
+  /* Inputs */
+  .input, .textarea, .select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    font-family: inherit; font-size: 14px; color: var(--ink);
+  }
+  .textarea { min-height: 76px; resize: vertical; }
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-wrap input { padding-left: 36px; }
+  .search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-muted); }
+
+  /* Expandable Idea Card */
+  .idea-body { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13.5px; }
+  .idea-card.open .idea-body { display: block; }
+  .kv { margin-bottom: 7px; }
+  .kv strong { color: var(--ink); }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 680px; z-index: 40;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .nav-btn {
+    border: none; background: none; padding: 6px 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: var(--ink-muted); font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn .ico { font-size: 20px; line-height: 1; }
+  .nav-btn.active { color: var(--accent); }
+
+  /* Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: rgba(0,0,0,0.45); align-items: flex-end; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-sheet {
+    background: var(--bg); width: 100%; max-width: 680px;
+    border-radius: 20px 20px 0 0; padding: 18px 16px 28px;
+    max-height: 88vh; overflow-y: auto;
+  }
+
+  .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-muted); margin: 14px 0 8px; }
+  .toast {
+    position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #FFF; padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 80;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1 class="brand-title">💍 Dự Án Content 2 Đứa</h1>
+    <p class="brand-sub">TikTok & FB Reels • Yêu từ cấp 3 -> Cưới 2027</p>
+  </div>
+  <div class="pill-stat" id="topStat">0/39 xong</div>
+</header>
+
+<div id="jsWarn" style="margin:12px 14px 0;padding:12px 14px;border-radius:12px;background:#FFF0D4;border:1px solid #E8C589;color:#6E4300;font-size:13px;line-height:1.5;">
+  ⚠️ <strong>iPhone đang chặn bấm nút vì bạn mở file trực tiếp từ máy/Zalo (chế độ xem trước không chạy JavaScript).</strong><br>
+  Hãy tải thư mục <code>Up_Web_Len_DienThoai</code> lên <strong>app.netlify.com/drop</strong> (miễn phí 15 giây) để lấy link <code>https://...</code> mở trên Safari — mọi nút & lưu tiến độ sẽ chạy mượt 100%!
+</div>
+
+<!-- TAB 1: LỊCH & TIẾN ĐỘ -->
+<main id="view-schedule" class="view active">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:14px;">Tiến độ tổng dự án</strong>
+      <span id="pctLabel" style="font-size:13px;font-weight:800;color:var(--accent);">0%</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+    <div class="stats-grid" style="margin-top:12px;margin-bottom:0;">
+      <div class="stat-box"><div class="stat-num" id="st0">39</div><div class="stat-lbl">Chưa quay</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:#9E6200" id="st1">0</div><div class="stat-lbl">Đã quay</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:#1E609A" id="st2">0</div><div class="stat-lbl">Đã dựng</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--green)" id="st3">0</div><div class="stat-lbl">Đã đăng</div></div>
+    </div>
+  </div>
+
+  <div class="scroll-row" id="weekTabs">
+    <button class="chip active" data-week="1">Tuần 1 (Tập 1)</button>
+    <button class="chip" data-week="2">Tuần 2 (Tập 2)</button>
+    <button class="chip" data-week="3">Tuần 3 (Tập 3 🔥)</button>
+    <button class="chip" data-week="4">Tuần 4 (Tập 4)</button>
+  </div>
+
+  <div class="card-soft" id="weekBatchNote"></div>
+  <div id="weekList"></div>
+
+  <div class="section-title">Checklist 5 bước trước khi bấm đăng</div>
+  <div class="card" id="prePostChecklist"></div>
+</main>
+
+<!-- TAB 2: KỊCH BẢN QUAY & THU ÂM -->
+<main id="view-scripts" class="view">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+    <strong style="font-size:15px;">Chọn kịch bản quay ngay</strong>
+    <button class="btn btn-sm" id="voiceModeBtn" onclick="toggleVoiceMode()">🎙️ Chế độ Đọc Thu Âm</button>
+  </div>
+  <div class="scroll-row" id="scriptChips"></div>
+  <div id="scriptContainer"></div>
+</main>
+
+<!-- TAB 3: KHO 39 Ý TƯỞNG -->
+<main id="view-ideas" class="view">
+  <div style="display:flex;gap:8px;margin-bottom:10px;">
+    <div class="search-wrap" style="flex:1;margin:0;">
+      <span class="search-ico">🔍</span>
+      <input class="input" id="searchInput" placeholder="Tìm theo tên, mã (S01, D01...), nội dung...">
+    </div>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Thêm</button>
+  </div>
+
+  <div class="scroll-row" id="pillarFilters">
+    <button class="chip active" data-p="ALL">Tất cả</button>
+    <button class="chip" data-p="S">Series Cấp 3</button>
+    <button class="chip" data-p="D">Đời thường</button>
+    <button class="chip" data-p="C">Cưới 2027</button>
+    <button class="chip" data-p="V">Mini-Vlog</button>
+  </div>
+  <div class="scroll-row" id="statusFilters">
+    <button class="chip active" data-s="ALL">Mọi trạng thái</button>
+    <button class="chip" data-s="0">Chưa quay</button>
+    <button class="chip" data-s="1">Đã quay</button>
+    <button class="chip" data-s="2">Đã dựng</button>
+    <button class="chip" data-s="3">Đã đăng</button>
+  </div>
+  <div id="ideasCount" style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;"></div>
+  <div id="ideasList"></div>
+</main>
+
+<!-- TAB 4: CẨM NANG & SAO LƯU -->
+<main id="view-guide" class="view">
+  <div class="section-title" style="margin-top:0;">1. Định vị & Công thức 2 Nhân Vật</div>
+  <div class="card">
+    <p style="margin:0 0 8px;"><strong>Thông điệp kênh:</strong> <em>"Cặp đôi yêu từ năm 18 tuổi, vừa cà khịa nhau mỗi ngày vừa nắm tay nhau đi tới ngày cưới 2027 — không màu hồng giả tạo, chỉ có đời thường thật thà, hài nhẹ và ấm áp."</em></p>
+    <p style="margin:0 0 6px;font-size:13.5px;"><strong>👩 Bạn Nữ (Người kể chuyện):</strong> Nhớ chi tiết siêu rõ (vụ hang đá Ninh Bình 26/3), kể chuyện có nhịp, biểu cảm lườm/cười duyên.</p>
+    <p style="margin:0;font-size:13.5px;"><strong>👨 Bạn Nam (Hệ vô tư nhưng thương thật):</strong> Hồi xưa ngố tàu/năng nổ, hay quên khoảnh khắc ngôn tình gây cười, nhưng âm thầm chăm sóc & kiên định vì mái nhà 2027.</p>
+  </div>
+
+  <div class="section-title">2. Đăng chéo 1 clip lên TikTok & Facebook Reels</div>
+  <div class="card" style="font-size:13.5px;">
+    <div class="kv">• <strong>Xuất file sạch không watermark</strong> từ CapCut rồi đăng độc lập cả 2 nền tảng (tuyệt đối không tải clip có logo TikTok đăng lại FB).</div>
+    <div class="kv">• <strong>3 giây đầu:</strong> Cấm mở bằng <em>"Tiếp nối tập trước nha..."</em> — luôn đẩy câu gây tò mò hoặc twist lên giây 0:00 + chữ to ở 1/3 trên màn hình.</div>
+    <div class="kv">• <strong>Âm thanh:</strong> Giọng nói 100%, nhạc nền chỉ 5–8%. Luôn bật phụ đề tự động cố định 1 font chữ cho cả kênh.</div>
+    <div class="kv">• <strong>Caption:</strong> TikTok viết ngắn 1–2 dòng + 4–5 hashtag; Facebook Reels viết tâm sự 2–4 dòng + câu hỏi kích bình luận.</div>
+    <div class="kv" style="margin:0;">• <strong>Khung giờ vàng:</strong> 19:30 – 21:30 (Thứ 2, 4, 6, Chủ Nhật). Ở lại trả lời 10–15 bình luận đầu trong 30 phút sau khi đăng!</div>
+  </div>
+
+  <div class="section-title">3. Quy trình quay gom 1 buổi cuối tuần (2 tiếng = cả tuần)</div>
+  <div class="card" style="font-size:13.5px;">
+    <div class="kv"><strong>Tối Thứ 6 (20 phút):</strong> Mở Tab <em>Lịch</em> xem 4 mã video tuần tới, chuẩn bị ảnh cũ hoặc đạo cụ nhỏ.</div>
+    <div class="kv"><strong>Chiều T7/CN (1,5–2 tiếng quay gom):</strong> 45 phút ngoài trời (quay 1 Timelapse 15p góc hồ + 1 Vlog ngắn) & 45 phút tại nhà (quay 1 clip thoại trực tiếp + 1 cảnh POV sổ tay/GRWM).</div>
+    <div class="kv" style="margin:0;"><strong>Tối CN (1 tiếng hậu kỳ):</strong> Chui vào phòng yên tĩnh mở <em>Chế độ Đọc Thu Âm</em> thu 1 lượt rồi dựng CapCut xuất sẵn 4 file.</div>
+  </div>
+
+  <div class="section-title">4. Sao lưu & Xuất dữ liệu</div>
+  <div class="card">
+    <p style="font-size:13px;color:var(--ink-muted);margin:0 0 10px;">Tiến độ tick & ghi chú được tự động lưu ngay trên trình duyệt điện thoại này. Bạn có thể xuất Excel hoặc sao lưu để chuyển sang máy khác:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <button class="btn btn-primary" onclick="exportCSV()">📊 Xuất file Excel (.csv)</button>
+      <button class="btn" onclick="exportBackup()">💾 Tải bản sao lưu</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <label class="btn" style="text-align:center;">📂 Nạp sao lưu<input type="file" accept=".json" style="display:none" onchange="importBackup(event)"></label>
+      <button class="btn" style="color:var(--accent);" onclick="resetAll()">🔄 Đặt lại tiến độ</button>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL THÊM Ý TƯỞNG -->
+<div class="modal-bg" id="addModal">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong style="font-size:16px;">✨ Thêm ý tưởng video mới</strong>
+      <button class="btn btn-sm" onclick="closeAddModal()">Đóng</button>
+    </div>
+    <div style="display:grid;gap:10px;">
+      <div>
+        <label style="font-size:12px;font-weight:700;">Trụ cột nội dung</label>
+        <select class="select" id="newPillar">
+          <option value="S">Series Từ Cấp 3 Đến Ngày Cưới</option>
+          <option value="D" selected>Đời Thường 2 Đứa & Cà Khịa Nhẹ</option>
+          <option value="C">Nhật Ký Chuẩn Bị Cưới 2027</option>
+          <option value="V">Mini-Vlog Hẹn Hò & Thử Thách</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;">Tên ý tưởng video *</label>
+        <input class="input" id="newTitle" placeholder="VD: Thử phản ứng bạn nam khi mình cắt tóc ngắn...">
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;">Hook 3 giây đầu</label>
+        <input class="input" id="newHook" placeholder="Câu mở gây tò mò ngay 3 giây đầu...">
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;">Ghi chú nội dung / Cảnh quay</label>
+        <textarea class="textarea" id="newContent" placeholder="Quay ở đâu, điểm gây cười hoặc cảm xúc..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="saveNewIdea()">Lưu vào Kho Ý Tưởng</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="schedule"><span class="ico">📅</span><span>Lịch & Quay</span></button>
+  <button class="nav-btn" data-view="scripts"><span class="ico">🎬</span><span>Kịch bản</span></button>
+  <button class="nav-btn" data-view="ideas"><span class="ico">💡</span><span>Kho 39 bài</span></button>
+  <button class="nav-btn" data-view="guide"><span class="ico">📘</span><span>Cẩm nang</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_IDEAS = [{"code":"S01","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 1: Cả lớp cấp 3 chỉ còn đúng 2 đôi đi tới đám cưới (Nâng cấp từ Tập 1 cũ)","format":"Timelapse góc hồ (10–15 phút tua 4x–6x) + Voice-over nữ + chèn ảnh lớp 12 ngay 3 giây đầu","hook":"\"Hồi lớp 12 lớp mình yêu nhau 5–6 đôi rình rang, thế mà đến giờ cả lớp chỉ còn đúng 2 đôi đi được tới đám cưới...\"","content":"Mở ngay bằng con số gây tò mò (thay vì mở chậm bằng cảnh đi hóng gió), nối sang cuộc gọi mời cưới của đôi bạn cùng lớp — và tiết lộ đôi còn lại chính là tụi mình. Chốt bằng cú quay sang nhìn \"ông ngố tàu\" bên cạnh từ năm 18 tuổi đến giờ sắp về chung nhà 2027.","shot":"Ghế đá ven hồ quen thuộc, 2 đứa ngồi uống nước nói chuyện tự nhiên + 1–2 ảnh đồng phục lớp 12 (so sánh với hiện tại ngay giây 0:02).","cta":"\"Lớp cấp 3 của mọi người đến giờ có mấy đôi về chung một nhà rồi?\""},{"code":"S02","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 2: Cả năm lớp 11 coi nhau như người vô hình \u0026 ấn tượng \"ông bạn chuyển lớp\" (Nâng cấp từ Tập 2 cũ)","format":"Timelapse góc hồ (đổi góc quay) + Voice-over nữ + ảnh cũ ngố tàu của bạn nam","hook":"\"Cả năm lớp 11 tụi mình coi nhau như người vô hình, thế mà sang lớp 12 lại dính nhau tận đến ngày cưới...\"","content":"Kể ấn tượng thoáng qua về ông bạn mới chuyển sang lớp giỏi nhưng lại cực kỳ năng nổ. (Điểm nâng cấp để không bị mỏng): Thêm 1 chi tiết hài hước thật về độ năng nổ hoặc ảnh ngố tàu hồi lớp 11, rồi nhá nhẹ cú móc sang chuyến đi 26/3 lớp 12 để khán giả thật sự tò mò bấm follow hóng Tập 3.","shot":"Vẫn góc hồ quen nhưng đổi góc ngồi, bạn nữ mở ảnh cũ trên điện thoại trêu bạn nam cười; chèn ảnh ngố tàu năm lớp 11–12.","cta":"\"Hồi đi học bạn có từng ghét hoặc \u0027bơ\u0027 luôn người yêu hiện tại giống mình không?\""},{"code":"S03","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 3: Cú chạm tay định mệnh trong hang đá Ninh Bình — và câu trả lời \"gây cay\" (Tập dễ viral nhất!)","format":"GRWM (vừa trang điểm vừa kể chuyện / nhép miệng câu đắt) + ảnh đi chơi Ninh Bình","hook":"\"Khoảnh khắc năm 18 tuổi làm mình rung động cả thanh xuân... thế mà hỏi lại, cha nội này bảo: Ủa anh không nhớ gì luôn!\"","content":"Đưa cú twist lên nhá ngay 3 giây đầu để giữ 100% người mới, sau đó kể trọn mạch đi chơi 26/3 hang đá Ninh Bình -\u003e bạn nam giơ tay đỡ tảng đá thấp chạm trúng tay bạn nữ -\u003e tim đập thình thịch -\u003e bẻ lái sang thái độ tỉnh bơ \"không nhớ gì\" hiện tại.","shot":"Ngồi bàn trang điểm ánh sáng sáng mặt; đặc biệt giữ biểu cảm cười tủm tỉm đoạn chạm tay và cú khựng tay tô son lườm camera đoạn cuối.","cta":"\"Mọi người có muốn tập sau mình bắt cha nội này lên giải thích vụ hang đá không?\""},{"code":"S04","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 4 (ĐẶC BIỆT): Phản ứng của bạn nam khi bị bắt xem lại Tập 3 vụ hang đá","format":"Quay trực tiếp 2 người ngồi cạnh nhau (Reaction + thoại tự nhiên)","hook":"\"Mọi người đòi bắt cha nội này lên giải thích vụ hang đá Ninh Bình — hôm nay mình dí thẳng camera cho khai thật!\"","content":"Đặt Tập 4 ngay sau Tập 3 để tận dụng tối đa bình luận đang nóng. Cho bạn nam nghe lại đoạn bóc phốt và tự bào chữa. Biểu cảm ngơ ngác chống chế thật ngoài đời chính là điểm kéo tương tác bùng nổ.","shot":"Dựng điện thoại trên bàn trước mặt 2 đứa, giữ tiếng thật tự nhiên, zoom nhẹ mặt bạn nam lúc ấp úng.","cta":"\"Mọi người chấm xem ông này nói thật hay đang chống chế?\""},{"code":"S05","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 5: Sau cú chạm tay hang đá, ai là người chủ động trước?","format":"Timelapse góc hồ + Voice-over nữ + đoạn chốt 5s quay thoại trực tiếp","hook":"\"Sau cú chạm tay trong hang đá Ninh Bình, mình cứ tưởng mình sẽ giữ giá... ai ngờ đổ không phanh!\"","content":"Kể chuyện những tin nhắn đầu tiên (mượn cớ hỏi bài, gửi ảnh đi chơi...). Twist: Đến tận lúc sắp cưới, 2 đứa vẫn cãi nhau xem ai là người \"cưa\" ai trước.","shot":"Timelapse 2 đứa lướt điện thoại cười đùa, đoạn cuối cắt sang tiếng thật hỏi bạn nam \"Ai thích ai trước?\".","cta":"\"Trong mối quan hệ của mọi người, ai là người chủ động nhắn tin trước?\""},{"code":"S06","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 6: Màn tỏ tình tuổi 18 ngố tàu nhất lịch sử","format":"Timelapse 2 đứa đi dạo ven hồ lúc hoàng hôn + Voice-over + ảnh lớp 12","hook":"\"Người ta tỏ tình hoa hồng nến lung linh, còn cái ông bên cạnh mình hồi 18 tuổi tỏ tình kiểu này đây...\"","content":"Kể lại đúng khung cảnh tỏ tình ngây ngô hồi cấp 3. So sánh sự vụng về hồi đó với cách bạn nam âm thầm chăm sóc hiện tại.","shot":"Đặt máy từ xa quay 2 đứa đi bộ/ngồi ghế đá ven hồ lúc chiều vàng.","cta":"\"Kể mình nghe câu tỏ tình ấn tượng nhất (hoặc ngố nhất) của hai bạn đi!\""},{"code":"S07","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 7 (ĐỔI GÓC NHÌN): Bạn nam cướp mic — \"Ấn tượng thật sự của anh về em hồi cấp 3\"","format":"Bạn nam lồng tiếng (Voice-over) trên nền Timelapse 2 đứa đi cà phê/lái xe","hook":"\"Mấy tập trước toàn nghe bả kể xấu mình, hôm nay mình cướp mic để kể sự thật hồi lớp 11!\"","content":"Đảo POV sang bạn nam (khán giả cực thích dạng đổi góc nhìn). Tiết lộ thật lòng vì sao hồi đó năng nổ và khoảnh khắc nào bạn nam thực sự rung động trước bạn nữ.","shot":"Timelapse 2 đứa ngồi quán cà phê hoặc cảnh bạn nam pha nước/đèo bạn nữ.","cta":"\"Mọi người thấy phiên bản của bạn nam hay bạn nữ đáng tin hơn?\""},{"code":"S08","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 8: Ngày thi Đại học \u0026 cách vượt qua lời nguyền \"lên Đại học là chia tay\"","format":"POV góc bàn học/lật ảnh cũ + Voice-over cảm xúc","hook":"\"Hồi chuẩn bị thi Đại học, ai cũng bảo tụi mình: \u0027Yêu cấp 3 thôi, lên Đại học là toang hết ấy mà\u0027...\"","content":"Kể lại áp lực mùa thi và giai đoạn năm nhất Đại học — nơi phần lớn các cặp đôi cấp 3 dừng lại — và 2 thói quen nhỏ giúp hai bạn đi qua êm đẹp.","shot":"Quay cận tay lật ảnh cũ, xen kẽ cảnh 2 đứa hiện tại cùng ngồi làm việc.","cta":"\"Có cặp đôi nào ở đây cũng vượt qua lời nguyền \u0027lên Đại học chia tay\u0027 giống tụi mình không?\""},{"code":"S09","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 9: Đi dự đám cưới đôi bạn cùng lớp cấp 3 (Đôi đầu tiên trong lớp!)","format":"Mini-Vlog thực tế + Voice-over ấm áp (trả lời trọn vẹn lời hẹn từ Tập 1!)","hook":"\"Hôm nay tụi mình đi ăn cưới đôi đầu tiên trong lớp cấp 3 — đôi còn lại duy nhất ngoài tụi mình!\"","content":"Quay cảnh lên đồ, gặp lại bạn cũ, giây phút nhìn bạn mình trên sân khấu và cảm giác hồi hộp khi biết năm sau (2027) là tới lượt tụi mình.","shot":"Tay cầm thiệp mời, GRWM nhanh, không khí tiệc cưới (góc rộng tinh tế), cảnh 2 đứa về cùng nhau.","cta":"\"Đi ăn cưới bạn thân cùng người yêu cảm giác của mọi người thế nào?\""},{"code":"S10","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 10: Lần cãi nhau to nhất suýt nữa thì \"đường ai nấy đi\"","format":"Timelapse nấu ăn/đi dạo buổi tối + Voice-over chân thành","hook":"\"Nhiều người nhìn vào tưởng tụi mình yêu nhau êm đềm lắm... nhưng sự thật có một lần suýt chia tay thật.\"","content":"Chia sẻ thật nhưng văn minh về 1 lần bất đồng lớn, cách hai đứa học hạ cái tôi xuống để giữ nhau. Rất chạm tâm lý người yêu lâu.","shot":"Cảnh tối ấm áp (2 đứa ngồi uống trà hoặc đi bộ ngược sáng).","cta":"\"Khi cãi nhau to, hai bạn thường ai là người xuống nước trước?\""},{"code":"S11","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 11: Soi lại ảnh cũ năm 18 tuổi vs. hiện tại (Glow-up cùng nhau)","format":"Video bắt trend ảnh cũ -\u003e chuyển cảnh hiện tại (20–30s, nhịp nhanh)","hook":"\"Đây là nhan sắc 2 đứa hồi lớp 12 nhìn muốn giấu đi... và tụi mình sau nhiều năm lớn lên cùng nhau.\"","content":"Chèn 3–4 ảnh ngố tàu mặc đồng phục, rồi chuyển cảnh mượt sang 2 đứa hiện tại ăn mặc chỉn chu nắm tay cười tươi.","shot":"1 đoạn quay 5 giây hai đứa đứng tạo dáng lại đúng tư thế ảnh cũ.","cta":"\"Mọi người chấm mấy điểm cho màn \u0027dậy thì cùng nhau\u0027 này?\""},{"code":"S12","pillar":"SERIES \"TỪ CẤP 3 ĐẾN NGÀY CƯỚI\" — 12 TẬP","title":"Tập 12: Mở hộp kỷ vật hồi cấp 3 còn giữ đến tận bây giờ","format":"Quay cận cảnh mở hộp/điện thoại + Voice-over kể chuyện","hook":"\"Dọn đồ chuẩn bị cho tương lai, tự nhiên lôi ra được món đồ từ năm lớp 12 của ông này...\"","content":"Cho xem 1–2 kỷ vật nhỏ (tờ giấy nháp, vé xe, món quà đầu tiên rẻ tiền nhưng quý, ảnh chụp tin nhắn cũ). Kết bằng cảm xúc trân trọng thanh xuân.","shot":"Góc quay POV từ trên xuống (top-down) trên mặt bàn ánh sáng ấm.","cta":"\"Món đồ lâu đời nhất của người yêu mà bạn vẫn giữ đến giờ là gì?\""},{"code":"D01","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Trí nhớ của con gái vs. trí nhớ của con trai yêu nhau nhiều năm","format":"Quay trực tiếp thoại tự nhiên (25–35s)","hook":"\"Test thử xem trí nhớ của người yêu bạn có giống ông nhà mình không nha!\"","content":"Bạn nữ hỏi 3 câu về kỷ niệm 2 đứa -\u003e bạn nam quên/đoán sai hết. Câu cuối hỏi về bóng đá/game/xe cộ -\u003e trả lời vanh vách trong 1 giây!","shot":"Ngồi bàn ăn hoặc sofa, đặt điện thoại 1 góc cố định quay 2 người.","cta":"\"Tag ngay cái người có bộ nhớ chọn lọc giống ông này vào đây!\""},{"code":"D02","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Câu hỏi sinh tử mỗi ngày: \"Hôm nay ăn gì?\" (Phiên bản yêu lâu)","format":"Quay trực tiếp / Tiểu phẩm tự nhiên (30s)","hook":"\"Yêu nhau mấy năm rồi nhưng cuộc chiến \u0027hôm nay ăn gì\u0027 vẫn chưa bao giờ có hồi kết...\"","content":"Bạn nữ bảo \"Gì cũng được\", bạn nam gợi ý 4 món đều bị từ chối bằng lý do cực ngang, cuối cùng quay về đúng món bạn nữ nghĩ sẵn từ đầu.","shot":"Quay lúc chuẩn bị ra khỏi nhà hoặc ngồi trên ghế.","cta":"\"Đôi nào ngày nào cũng tốn 30 phút cho câu hỏi này điểm danh!\""},{"code":"D03","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Khi bạn nhờ người yêu chụp ảnh \"nhìn cho cao và tự nhiên nhé\"","format":"Quay hậu trường + chèn thành quả ảnh (20–30s)","hook":"\"Tưởng yêu nhau mấy năm rồi tay nghề chụp ảnh phải lên trình... ai ngờ!\"","content":"Quay cảnh bạn nam quỳ gối cúi thấp nhìn cực chuyên nghiệp -\u003e cắt sang thành quả là 3 tấm ảnh bạn nữ bị dìm (nhắm mắt, mất đầu, chân ngắn 1m3).","shot":"Quay lúc đi cà phê hoặc dạo ven hồ, lồng vào buổi quay gom.","cta":"\"Ảnh người yêu chụp cho bạn có khá hơn thế này không?\""},{"code":"D04","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Sự khác nhau giữa năm đầu mới yêu và năm thứ N sắp cưới","format":"So sánh 2 cảnh (Before / After) cắt nhanh (30–40s)","hook":"\"Năm nhất mới yêu vs. bây giờ sắp về chung một nhà: Khác nhau một trời một vực!\"","content":"So sánh 3 tình huống: đi hẹn hò (lên đồ 2 tiếng vs. đồ bộ dép lê), lúc giận (dỗ 3 ngày vs. cốc trà sữa là huề), lúc chụp ảnh chung.","shot":"Quay ngay tại nhà, đổi nhanh áo quần 1 lần.","cta":"\"Đôi bạn đang ở giai đoạn \u0027giữ hình tượng\u0027 hay \u0027mất sạch hình tượng\u0027 rồi?\""},{"code":"D05","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Thử gọi thẳng cả họ và tên của người yêu xem phản ứng","format":"Quay lén vui (camera đặt sẵn) (25–35s)","hook":"\"Thử gọi thẳng cả họ và tên của ông người yêu xem ông ấy tưởng mình gây ra tội gì...\"","content":"Đang ngồi bình thường, bạn nữ nghiêm mặt gọi đầy đủ họ tên bạn nam. Phản ứng giật mình, tự khai ra mấy việc nhỏ vô thưởng vô phạt.","shot":"Đặt điện thoại dựa góc bàn trong phòng khách/bếp.","cta":"\"Người yêu bạn nghe gọi đủ họ tên có tự khai ra tội giống vậy không?\""},{"code":"D06","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Định nghĩa \"lãng mạn\" của con trai yêu lâu","format":"Voice-over hài hước trên nền cảnh đời thường (30–40s)","hook":"\"Đừng đòi hỏi hoa hồng ở đàn ông yêu lâu, vì đây là cách họ thể hiện sự lãng mạn...\"","content":"Liệt kê những hành động cực đời nhưng siêu ấm: tự nhớ không ăn hành, đi bộ đẩy vào trong lề, lặng lẽ sạc pin/bơm xe hộ, nhường miếng ngon cuối cùng. Cà khịa đầu clip nhưng chốt cực ngọt!","shot":"Ghép 4–5 đoạn clip ngắn 3 giây quay tự nhiên trong tuần.","cta":"\"Hành động nhỏ nào của người yêu khiến bạn thấy ấm lòng nhất?\""},{"code":"D07","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Để bạn nam tự lồng tiếng một buổi trang điểm (GRWM) của bạn nữ","format":"Bạn nữ makeup (Timelapse) + Bạn nam lồng tiếng tấu hài (40–50s)","hook":"\"Hôm nay mình để ông người yêu tự lồng tiếng cho clip trang điểm của mình, và đây là thảm họa...\"","content":"Bạn nam gọi tên sai hết mỹ phẩm (\"Bôi bột bả tường\", \"Kẹp cái kìm vào mắt\", \"Quét chổi sơn lên má\"). Format siêu dễ viral trên cả TikTok \u0026 FB Reels!","shot":"Tận dụng luôn cảnh quay GRWM sẵn của bạn nữ, chỉ cần ghi âm giọng bạn nam xem và bình luận trực tiếp.","cta":"\"Chấm mấy điểm kiến thức makeup cho ông này mọi người ơi?\""},{"code":"D08","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"Khi 2 đứa cùng có 100k nhưng cách tiêu hoàn toàn khác nhau","format":"Quay trực tiếp hỏi đáp nhanh hoặc chia đôi màn hình (30s)","hook":"\"Cùng một số tiền nhưng cách tiêu của con trai và con gái đúng là hai thế giới!\"","content":"So sánh vui thói quen chi tiêu (con gái: trà sữa, kẹp tóc, đồ linh tinh; con trai: 1 bộ quần áo mặc 3 năm nhưng sẵn sàng chi tiền đồ ăn cho người yêu).","shot":"Ngồi đối diện camera tung hứng 2–3 câu thoại ngắn.","cta":"\"Trong nhà hai bạn, ai là \u0027tay hòm chìa khóa\u0027?\""},{"code":"D09","pillar":"ĐỜI THƯỜNG 2 ĐỨA \u0026 CÀ KHỊA NHẸ","title":"3 dấu hiệu chứng tỏ 2 bạn đã yêu nhau đủ lâu để sắp cưới","format":"Quay các khoảnh khắc đời thường + chữ chạy ngắn + nhạc vui (25–35s)","hook":"\"Nếu 2 bạn có đủ 3 dấu hiệu này thì chuẩn bị chọn ngày cưới là vừa...\"","content":"(1) Ngồi im cạnh nhau 1 tiếng vẫn thoải mái; (2) Hiểu nhau qua 1 ánh mắt; (3) Đi siêu thị thích ngắm đồ gia dụng hơn quần áo.","shot":"Cảnh 2 đứa đi siêu thị/ngồi cạnh nhau dùng điện thoại/cười nháy mắt.","cta":"\"Đôi bạn dính mấy trên 3 dấu hiệu rồi?\""},{"code":"C01","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Hai đứa yêu từ 18 tuổi ngồi bàn chuyện cưới 2027: Sợ nhất điều gì?","format":"Timelapse góc bàn làm việc/quán cà phê + Voice-over song ca (cả 2 thay nhau nói)","hook":"\"Quyết định về chung một nhà vào năm 2027, thật lòng tụi mình không chỉ háo hức mà cũng sợ lắm...\"","content":"Chia sẻ thật 2 nỗi lo rất đời (tài chính vững vàng \u0026 giữ sự dịu dàng sau khi cưới), chốt bằng câu \"2026 xây nền móng, 2027 xây mái nhà\".","shot":"Góc bàn ánh đèn vàng ấm, sổ tay ghi chú + 2 tách nước.","cta":"\"Các cặp đôi sắp cưới hoặc đã cưới rồi từng sợ điều gì nhất?\""},{"code":"C02","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Lập quỹ cưới 2027: Tụi mình bắt đầu tiết kiệm từ những khoản nhỏ nào?","format":"POV viết sổ kế hoạch / bảng tính + Voice-over thực tế (45–60s)","hook":"\"Còn hơn 1 năm nữa tới 2027, hôm nay 2 đứa chính thức ngồi xuống tính bài toán quỹ cưới...\"","content":"Chia sẻ tư duy chia quỹ thực tế (quỹ chung mỗi tháng, cắt bớt tiền ăn ngoài, ưu tiên khoản nào trong đám cưới). Khán giả cực thích lưu (Save)!","shot":"Quay cận tay viết sổ/máy tính, xen kẽ cảnh 2 đứa bàn bạc.","cta":"\"Anh chị đi trước cho tụi mình xin kinh nghiệm: Khoản nào trong đám cưới nên chi, khoản nào nên tiết kiệm ạ?\""},{"code":"C03","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Góc nhìn đàn ông: \"2026 xây nền móng, 2027 xây mái nhà\"","format":"Phong cách Podcast/Aesthetic giọng bạn nam (40–50s)","hook":"\"Đàn ông khi thật sự muốn cưới một người, họ thay đổi im lặng lắm...\"","content":"Bạn nam chia sẻ nhẹ nhàng về áp lực gánh vác và động lực cố gắng mỗi ngày vì người con gái đi cùng từ năm 18 tuổi. Cực dễ viral share trên Facebook!","shot":"Quay silhouette/bàn làm việc ánh vàng, cảnh bạn nam đi làm về hoặc pha cà phê sáng.","cta":"\"Gửi tới những người đàn ông đang âm thầm cố gắng vì một mái nhà — cố lên nhé!\""},{"code":"C04","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Danh sách 5 nguyên tắc \"sống chung không cãi nhau\" của 2 đứa","format":"Quay trực tiếp 2 người ngồi đối diện đọc \u0026 ký \"hiệp ước\" vui (45s)","hook":"\"Trước khi về chung nhà năm 2027, tụi mình quyết định lập sẵn 5 điều luật bất di bất dịch...\"","content":"4 điều nghiêm túc (không giận qua đêm, minh bạch tiền bạc, chia việc nhà, tôn trọng gia đình 2 bên) + 1 điều cà khịa ở cuối.","shot":"2 đứa ngồi bàn viết lên tờ giấy A4 rồi giơ lên cười.","cta":"\"Cặp đôi nào đang sống chung rồi góp ý thêm điều số 6 giúp tụi mình với!\""},{"code":"C05","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Lần đầu 2 đứa đi xem nhẫn cưới / lập bảng dự trù cưới","format":"Mini-Vlog trải nghiệm thực tế + Voice-over (45–60s)","hook":"\"Cảm giác lần đầu cùng người yêu cấp 3 đi xem đồ chuẩn bị cho đám cưới nó lạ lắm mọi người ạ...\"","content":"Ghi lại cảm xúc bồi hồi xen lẫn bất ngờ về chi phí thực tế, kèm 2–3 lưu ý nhỏ giúp các cặp đôi khác tham khảo.","shot":"Tay cầm tờ danh sách, đi dạo phố, biểu cảm 2 đứa lúc bàn bạc.","cta":"\"Mọi người chuẩn bị trước đám cưới bao lâu là vừa đủ không bị gấp ạ?\""},{"code":"C06","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"1 ngày tập \"về chung nhà\": Tự đi chợ, nấu cơm và dọn dẹp cùng nhau","format":"Timelapse sinh hoạt trong bếp + Voice-over ấm áp (45–55s)","hook":"\"Thử trải nghiệm 1 ngày sống như vợ chồng son xem có màu hồng như trên mạng không...\"","content":"Quá trình đi chợ, tranh luận mua rau thịt, nấu ăn hơi vụng nhưng vui, cùng rửa bát. Chốt: Hạnh phúc là có người cùng nhặt rau.","shot":"Đặt điện thoại cố định góc bếp bật quay rồi tua nhanh 4x.","cta":"\"Ở nhà 2 bạn thì ai nấu ăn ngon hơn?\""},{"code":"C07","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"3 câu hỏi tụi mình bắt buộc hỏi nhau trước khi kết hôn","format":"Ngồi góc hồ hoặc quán cà phê, 2 người hỏi đáp thật lòng (50–60s)","hook":"\"Yêu lâu mấy năm cũng đừng quên hỏi nhau 3 câu này trước khi quyết định cưới...\"","content":"Ở riêng hay ở chung? Khi khó khăn tài chính xử lý thế nào? Sau khi có con vẫn giữ thời gian cho 2 đứa ra sao?","shot":"2 đứa ngồi cạnh nhau nói chuyện tự nhiên, cắt gọn câu trả lời đắt giá nhất.","cta":"\"Còn câu hỏi quan trọng nào trước khi cưới mà tụi mình chưa nghĩ tới không?\""},{"code":"C08","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Cuối năm 2026 nhìn lại: Một năm tụi mình đã cố gắng vì nhau thế nào?","format":"Ghép clip kỷ niệm cả năm 2026 + Voice-over sâu lắng (45–60s) (đăng cuối tháng 12/2026)","hook":"\"Chỉ còn vài ngày nữa là bước sang 2027 — năm mà hai đứa chờ đợi suốt nhiều năm qua...\"","content":"Điểm lại những cột mốc nhỏ năm 2026 và lời nhắn cho bản thân năm 2027.","shot":"Tận dụng lại toàn bộ footage đã quay trong tháng 12 + ảnh điện thoại cả năm.","cta":"\"Mục tiêu lớn nhất của hai bạn trong năm 2027 là gì?\""},{"code":"C09","pillar":"NHẬT KÝ CHUẨN BỊ CƯỚI 2027 \u0026 TRƯỞNG THÀNH","title":"Vì sao tụi mình quyết định lập kênh để ghi lại hành trình này?","format":"Timelapse 2 đứa ngồi ven hồ + Voice-over chân thành (45s)","hook":"\"Nhiều người hỏi sao tụi mình tự nhiên lại đi quay TikTok kể chuyện yêu đương...\"","content":"Không phải để khoe, mà để 5–10 năm sau mở lại vẫn nhớ hai đứa năm 20 mấy tuổi đã thương nhau và cố gắng vì nhau thế nào.","shot":"Góc hồ quen thuộc, ánh chiều vàng.","cta":"\"Cảm ơn mọi người đã đồng hành cùng tụi mình từ những ngày đầu tiên nhé!\""},{"code":"V01","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Thử thách hẹn hò 100k quanh góc hồ quen","format":"Mini-Vlog nhịp nhanh + hiện bảng giá trừ tiền trên màn hình (40–50s)","hook":"\"Thử thách cầm đúng 100k đi hẹn hò cuối tuần — xem 2 đứa yêu lâu có bị đói meo không!\"","content":"Cộng trừ từng khoản (gửi xe, trà chanh, đồ ăn vặt, tráng miệng) ngay trên màn hình. Hết 100k vẫn no nê và vui vẻ.","shot":"Cảnh rút tiền, cận cảnh đồ ăn, 2 đứa cụng ly ven hồ.","cta":"\"Ở chỗ mọi người 100k đi hẹn hò mua được những gì?\""},{"code":"V02","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Đổi vai 1 buổi: Bạn nam tự chọn outfit / lên lịch đi chơi từ A–Z","format":"Mini-Vlog có yếu tố bất ngờ + Reaction bạn nữ (45s)","hook":"\"Lần đầu giao toàn quyền chọn đồ và lên lịch hẹn hò cho ông người yêu hệ \u0027mù thời trang\u0027...\"","content":"Xem gu chọn đồ/chọn quán của bạn nam hài hước hay bất ngờ có tâm hơn tưởng tượng.","shot":"Cảnh bạn nam chọn đồ, biểu cảm bạn nữ lúc nhận đồ và lúc đến điểm hẹn.","cta":"\"Mọi người chấm mấy điểm cho buổi hẹn hò do ông này tự tổ chức?\""},{"code":"V03","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Trở lại quán ăn vặt cũ / cổng trường cấp 3 ngày xưa","format":"Vlog hoài niệm + Voice-over (45–55s)","hook":"\"Hôm nay 2 đứa rủ nhau quay lại đúng quán ăn vặt hồi lớp 12 hay trốn ra ăn chung...\"","content":"So sánh giá cả, hương vị ngày xưa vs. bây giờ, kể 1 kỷ niệm nhỏ gắn với quán đó.","shot":"Cổng trường/con đường cũ, món ăn quen, 2 đứa cười nói.","cta":"\"Món ăn vặt \u0027huyền thoại\u0027 cổng trường cấp 3 của mọi người là gì?\""},{"code":"V04","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Thử thách đi siêu thị 5 phút: Tự chọn món ăn vặt cho đối phương","format":"Vlog vui nhịp nhanh (35–45s)","hook":"\"Kiểm tra độ hiểu nhau sau nhiều năm yêu: 5 phút đi siêu thị mua đúng 3 món đối phương thích nhất!\"","content":"Tách ra mua rồi mang ra khui kết quả, chấm điểm xem ai hiểu ai hơn.","shot":"Tay cầm giỏ siêu thị, mở từng món và chấm điểm ngay tại quán nước/nhà.","cta":"\"Đoán xem giữa tụi mình ai đạt điểm cao hơn?\""},{"code":"V05","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Nấu thử một món theo trend TikTok cho người yêu chấm điểm","format":"Timelapse nấu ăn + cảnh thưởng thức trực tiếp (40s)","hook":"\"Thấy trên mạng ai cũng làm món này, hôm nay mình làm thử xem ông nhà có dám chê không...\"","content":"Quá trình làm hơi lóng ngóng nhưng vui, khoảnh khắc bạn nam ăn thử miếng đầu tiên và nhận xét thật thà.","shot":"Góc bếp cố định + cận mặt bạn nam ăn thử.","cta":"\"Nhìn thành phẩm này mọi người chấm mấy điểm?\""},{"code":"V06","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Cuối tuần không điện thoại: 2 tiếng chỉ ngồi nói chuyện ngoài hồ","format":"Timelapse + Voice-over chill (35–45s)","hook":"\"Tụi mình thử úp điện thoại suốt 2 tiếng đi hẹn hò — kết quả bất ngờ thật sự...\"","content":"Cảm giác khi không ai cắm mặt vào điện thoại, tự nhiên kể được bao nhiêu chuyện mà bình thường quên nói.","shot":"Cảnh 2 chiếc điện thoại đặt úp xuống bàn, sau đó Timelapse 2 đứa nói chuyện cười đùa.","cta":"\"Lần gần nhất 2 bạn đi chơi mà không cầm điện thoại là bao giờ?\""},{"code":"V07","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Đi mua đồ chuẩn bị góc nhỏ của 2 đứa (hoặc dọn phòng cuối tuần)","format":"Timelapse dọn dẹp / trang trí + Voice-over (40s)","hook":"\"Tốn có chút tiền mua mấy món nhỏ xíu mà góc phòng của 2 đứa ấm áp hẳn lên...\"","content":"Quay Before -\u003e After gọn gàng (dễ mở hướng gắn giỏ hàng affiliate về sau nếu muốn).","shot":"Cảnh trước khi dọn, Timelapse 2 đứa cùng dọn, cảnh sau khi bật đèn vàng.","cta":"\"Mọi người thích góc phòng kiểu tối giản hay nhiều đồ decor ấm ấm?\""},{"code":"V08","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Thử thách nói \"Anh yêu em / Em yêu anh\" bất ngờ để quay phản ứng","format":"Quay trực tiếp ngắn gọn cực viral (20–30s)","hook":"\"Yêu nhau nhiều năm rồi, bình thường toàn cà khịa — nay thử nói câu sến xem ông ấy phản ứng sao...\"","content":"Đang ăn cơm bất ngờ nói 1 câu siêu ngọt. Bạn nam sượng trân hỏi \"Em lại sắp mua gì trên mạng đúng không?\".","shot":"Đặt điện thoại sẵn trên bàn ăn.","cta":"\"Người yêu bạn nghe câu này có nghi ngờ ngay giống ông nhà mình không?\""},{"code":"V09","pillar":"MINI-VLOG HẸN HÒ, ĂN UỐNG \u0026 THỬ THÁCH 2 ĐỨA","title":"Q\u0026A đầu tiên của kênh: Trả lời 5 câu hỏi khán giả hỏi nhiều nhất","format":"Ngồi cạnh nhau nói chuyện trực tiếp, trả lời nhanh gọn (50–60s)","hook":"\"Cảm ơn mọi người đã xem mấy tập vừa rồi, hôm nay 2 đứa ngồi trả lời 5 câu bị hỏi nhiều nhất nha!\"","content":"Chọn 5 bình luận thật từ các tập trước và hiển thị bong bóng bình luận lên màn hình.","shot":"2 đứa ngồi góc hồ hoặc quán cà phê quen, ánh sáng đẹp.","cta":"\"Còn câu hỏi nào muốn bóc phốt tụi mình cứ để lại dưới bình luận nha!\""}];
+
+const WEEKS = {
+  1: {
+    batch: "🎥 Buổi quay gom Tuần 1 (~2 tiếng): Ra góc hồ quay 1 Timelapse 15p (cho Tập 1 S01) + Vlog 100k (V01). Về nhà quay trực tiếp 30s Test trí nhớ (D01) + cảnh bàn đèn vàng viết sổ cưới (C01).",
+    items: [
+      { day: "Thứ 2 • 19:30", code: "D01" },
+      { day: "Thứ 4 • 20:00", code: "S01" },
+      { day: "Thứ 6 • 19:30", code: "V01" },
+      { day: "Chủ Nhật • 20:30", code: "C01" }
+    ]
+  },
+  2: {
+    batch: "🎥 Buổi quay gom Tuần 2 (~2 tiếng): Ra góc hồ (đổi góc ngồi) quay Timelapse 15p cho Tập 2 (S02). Về nhà quay GRWM makeup 10p cho bạn nam lồng tiếng (D07) + clip Ăn gì (D02) + sổ quỹ cưới (C02).",
+    items: [
+      { day: "Thứ 2 • 19:30", code: "D02" },
+      { day: "Thứ 4 • 20:00", code: "S02" },
+      { day: "Thứ 6 • 19:30", code: "D07" },
+      { day: "Chủ Nhật • 20:30", code: "C02" }
+    ]
+  },
+  3: {
+    batch: "🎥 Buổi quay gom Tuần 3 (~2 tiếng): Tập trung quay GRWM Tập 3 vụ hang đá Ninh Bình (S03) ánh sáng đẹp & biểu cảm lườm camera + góc nam aesthetic (C03). Ngoài trời quay hậu trường chụp ảnh dìm (D03) + quán cũ cấp 3 (V03).",
+    items: [
+      { day: "Thứ 2 • 19:30", code: "D03" },
+      { day: "Thứ 4 • 20:00", code: "S03" },
+      { day: "Thứ 6 • 19:30", code: "V03" },
+      { day: "Chủ Nhật • 20:30", code: "C03" }
+    ]
+  },
+  4: {
+    batch: "🎥 Buổi quay gom Tuần 4 (~2 tiếng): Sau khi Tập 3 lên sóng, quay ngay Tập 4 Reaction (S04) bắt bạn nam giải thích! Quay thêm Before/After (D04) + 5 điều luật sống chung (C04), ghép footage tháng dựng Recap 2026 (C08).",
+    items: [
+      { day: "Thứ 2 • 19:30", code: "D04" },
+      { day: "Thứ 4 • 20:00", code: "S04" },
+      { day: "Thứ 6 • 19:30", code: "C04" },
+      { day: "Chủ Nhật • 20:30", code: "C08" }
+    ]
+  }
+};
+
+const SCRIPTS = [
+  {
+    code: "S01", label: "Tập 1 (S01)", title: "Tập 1: Cả lớp cấp 3 còn đúng 2 đôi đi tới đám cưới",
+    meta: "45–55 giây • Timelapse góc hồ + Voice-over nữ + ảnh lớp 12",
+    tip: "Đẩy con số 'còn đúng 2 đôi' lên ngay giây 0:00 kèm ảnh đồng phục cấp 3 để giữ người lạ dừng lướt.",
+    scenes: [
+      { t: "0:00 – 0:05", cam: "Timelapse 2 đứa ngồi ghế đá ven hồ + chèn ngay ảnh đồng phục lớp 12 ở góc màn hình", vo: "Hồi lớp 12 lớp mình có 5–6 đôi yêu nhau rình rang lắm... thế mà đến giờ, cả lớp chỉ còn đúng 2 đôi đi được tới đám cưới.", txt: "CHUYỆN 2 ĐỨA CẤP 3 | TẬP 1 — Lớp 12 còn đúng 2 đôi cưới nhau..." },
+      { t: "0:05 – 0:16", cam: "Timelapse 2 đứa uống nước, bạn nữ nhìn điện thoại rồi cả hai ngồi thẫn thờ nhìn ra hồ", vo: "Chiều nay tụi mình đang ngồi hóng gió ngoài hồ thì nhận được cuộc gọi mời cưới của đứa bạn cùng lớp cấp 3. Tự dưng hai đứa ngồi đếm lại rồi thẫn thờ mất một lúc...", txt: "Đôi bạn cùng lớp vừa gọi mời cưới 💌" },
+      { t: "0:16 – 0:26", cam: "Chèn 1 ảnh 2 đứa hồi cấp 3 (càng ngố càng tốt) rồi cắt về cảnh hiện tại cười nói", vo: "Một trong hai đôi đó là tụi bạn kia... còn đôi thứ hai, chính là tụi mình đây. Quay sang nhìn cái ông đang ngồi cạnh mà không tin nổi.", txt: "Đôi thứ 2 chính là tụi mình 🥰" },
+      { t: "0:26 – 0:40", cam: "Timelapse 2 đứa trêu nhau ven hồ, zoom nhẹ vào nụ cười", vo: "Hồi cấp 3 nhìn ông ấy ngố tàu, lầm lì, mình còn chẳng nghĩ sẽ yêu lâu được đến thế. Vậy mà từ năm 18 tuổi đến giờ, tụi mình cũng sắp sửa về chung một nhà vào 2027 rồi.", txt: "Từ đồng phục cấp 3 -> Về chung nhà 2027" },
+      { t: "0:40 – 0:50", cam: "Hoàng hôn ven hồ, 2 đứa cụng cốc nước", vo: "Mới ngày nào còn mặc đồng phục ngồi chung một lớp, giờ đứa thì gọi mời cưới, đứa thì tất bật chuẩn bị làm cô dâu. Lớp cấp 3 của mọi người đến giờ còn mấy đôi cưới nhau rồi? Còn vì sao tụi mình dính nhau được từ năm lớp 11... tập sau mình kể từ đầu nha!", txt: "Lớp cấp 3 của bạn có mấy đôi cưới nhau rồi? 👇" }
+    ]
+  },
+  {
+    code: "S02", label: "Tập 2 (S02)", title: "Tập 2: Năm lớp 11 coi nhau như người vô hình",
+    meta: "45–50 giây • Timelapse góc hồ (đổi góc) + Voice-over nữ + ảnh ngố bạn nam",
+    tip: "Không mở bằng 'Tiếp nối tập trước'. Nhớ thêm 1 chi tiết ngố thật của bạn nam ở đoạn giữa để clip duyên và không bị mỏng.",
+    scenes: [
+      { t: "0:00 – 0:05", cam: "Timelapse 2 đứa ngồi ven hồ (đổi góc) + ảnh cũ ngố tàu của bạn nam", vo: "Cả năm lớp 11 coi nhau như người vô hình, thế mà không hiểu sao sang lớp 12 mình lại đổ cái ông mới chuyển lớp này...", txt: "CHUYỆN 2 ĐỨA CẤP 3 | TẬP 2 — Năm lớp 11 coi nhau như người vô hình" },
+      { t: "0:05 – 0:18", cam: "Chèn ảnh lớp 11 hoặc ảnh riêng của bạn nam hồi trẻ (zoom vào mặt cho hài)", vo: "Hồi đó lớp mình là lớp chọn của trường. Tự nhiên đầu năm lớp 11 có một ông từ lớp khác chuyển sang — chính là cái người đang ngồi cạnh mình đây. Ấn tượng duy nhất của mình lúc đó chỉ có đúng một câu: 'Ủa, sao bạn này mới chuyển xuống mà cái gì cũng xung phong năng nổ gớm vậy trời?'", txt: "Ấn tượng đầu: 'Sao ông này năng nổ gớm?' 😅" },
+      { t: "0:18 – 0:30", cam: "Bạn nữ mở điện thoại cho bạn nam xem ảnh cũ, 2 đứa cười đùa", vo: "Nói thật hồi đó nhìn ông ấy kiểu [thêm 1 nét ngố thật: tóc dựng/kính ngố/hay giơ tay] nên mình cũng chỉ ấn tượng đúng một thoáng thôi. Xong suốt cả năm lớp 11 sau đó, hai đứa mạnh ai nấy học, chẳng nói với nhau lấy một câu.", txt: "Suốt năm lớp 11 không nói với nhau câu nào" },
+      { t: "0:30 – 0:45", cam: "2 đứa trêu nhau ngoài hồ, nhạc nền tươi dần lên", vo: "Ấy thế mà sang học kỳ 2 năm lớp 12, chỉ sau đúng một chuyến đi chơi dịp 26 tháng 3 của lớp ở Ninh Bình... mọi thứ đảo chiều 180 độ luôn! Hồi đi học có ai từng 'bơ đẹp' luôn người yêu hiện tại giống mình không? Chuyến đi hôm đó có gì mà làm mình đổ đứ đừ... tập 3 mình kể ngay nhé!", txt: "Hồi đi học bạn có từng 'bơ' người yêu hiện tại không? 👇" }
+    ]
+  },
+  {
+    code: "S03", label: "Tập 3 🔥 (S03)", title: "Tập 3: Cú chạm tay hang đá Ninh Bình & câu trả lời 'gây cay'",
+    meta: "50–60 giây • GRWM trang điểm + nhép miệng câu đắt + ảnh Ninh Bình",
+    tip: "TẬP DỄ VIRAL NHẤT! Thu âm trước cho trôi chảy rồi bật lên vừa makeup vừa nhép đúng 2 đoạn đắt: cười tủm tỉm đoạn chạm tay & khựng tay tô son lườm camera đoạn cuối!",
+    scenes: [
+      { t: "0:00 – 0:04", cam: "Đang thoa kem chống nắng, nhìn thẳng camera khựng lại một nhịp", vo: "Khoảnh khắc năm 18 tuổi làm mình rung động cả thanh xuân... thế mà hỏi lại, cha nội này tỉnh bơ bảo: 'Ủa anh không nhớ gì luôn!'", txt: "CHUYỆN 2 ĐỨA CẤP 3 | TẬP 3 — Cú chạm tay định mệnh ở Ninh Bình" },
+      { t: "0:04 – 0:15", cam: "Đánh nền / che khuyết điểm + chèn ảnh đi chơi Ninh Bình hồi lớp 12", vo: "Hết năm lớp 11 sang tận học kỳ 1 lớp 12, tụi mình vẫn coi nhau như người dưng nước lã. Bước ngoặt thật sự chỉ đến vào dịp 26/3 sau Tết, lúc cả lớp đi chơi hang đá Ninh Bình.", txt: "Bước ngoặt dịp 26/3 năm lớp 12 ⛰️" },
+      { t: "0:15 – 0:30", cam: "Đang kẻ mày/đánh má -> dừng tay nhìn camera cười tủm tỉm ngại ngùng", vo: "Lúc cả đám lúi húi đi sâu vào hang, có một tảng đá nhô thấp xuống ngay trên đầu. Mình cũng định giơ tay tự che rồi... nhưng ông này nhanh hơn, đưa tay ra đỡ trước. Thế là tay mình chạm thẳng vào tay ông ấy luôn! Eo ôi, lúc đó tim mình đập thình thịch cứ như gì ấy, tự nhiên thấy người con trai này tinh tế gì đâu...", txt: "Tim đập thình thịch tuổi 18 💓" },
+      { t: "0:30 – 0:46", cam: "Đang tô son -> khựng lại, lườm nhẹ vào camera bất lực cực hài", vo: "Cơ mà đời không như là mơ mọi người ạ... Sau này yêu nhau rồi, mình đem cái khoảnh khắc 'định mệnh' đó ra hỏi lại, thì cha nội này tỉnh bơ bảo: 'Ủa, anh có làm vậy hả? Anh không nhớ gì luôn!'. Chắc hồi đó bản năng ga-lăng, đỡ cho cả lớp chứ riêng gì mình đâu... nghĩ lại vẫn thấy cay không nói nên lời!", txt: "'Ủa anh có làm vậy hả? Anh không nhớ gì luôn!' 💀" },
+      { t: "0:46 – 0:54", cam: "Tô son xong, cười tươi chỉnh tóc nhìn camera", vo: "Mọi người có muốn tập 4 mình dí thẳng camera bắt ông này lên giải thích vụ hang đá không? Bình luận cho mình biết để mình xử lý nha!", txt: "Muốn tập 4 bắt ông này giải thích không? 👇" }
+    ]
+  },
+  {
+    code: "S04", label: "Tập 4 (S04)", title: "Tập 4 (Đặc biệt): Bắt bạn nam reaction Tập 3 & giải thích",
+    meta: "40–50 giây • Quay trực tiếp 2 người tiếng thật 100%",
+    tip: "Đừng tập dượt trước câu trả lời của bạn nam — càng bất ngờ, càng lúng túng chống chế thì clip càng triệu view!",
+    scenes: [
+      { t: "0:00 – 0:05", cam: "2 đứa ngồi cạnh nhau trước bàn, bạn nữ cầm điện thoại mở sẵn Tập 3", vo: "Nữ: Hôm trước mọi người đòi bắt cha nội này lên giải thích vụ hang đá Ninh Bình — hôm nay mình cho ngồi nghe lại để khai thật nè!", txt: "TẬP 4: Bắt 'thủ phạm' vụ hang đá giải thích! 🎙️" },
+      { t: "0:05 – 0:18", cam: "Bật audio Tập 3 vang lên, quay cận phản ứng bạn nam cười ngượng/nhăn mặt", vo: "(Để tiếng clip Tập 3 phát ra, ghi lại phản ứng thật của bạn nam khi nghe đoạn bóc phốt)", txt: "Phản ứng khi bị bóc phốt trên mạng 😂" },
+      { t: "0:18 – 0:35", cam: "Zoom nhẹ mặt bạn nam lúc trả lời", vo: "Nữ: Đấy, giờ có cả cộng đồng mạng làm chứng, anh nói thật đi: Hồi đó có cố tình chạm tay không hay ga-lăng với cả lớp?\nNam: [Trả lời thật lòng hoặc chống chế tự nhiên — cắt gọn 2 câu duyên nhất]", txt: "(Hiện phụ đề to câu trả lời của bạn nam)" },
+      { t: "0:35 – 0:45", cam: "Hai đứa cười trêu nhau", vo: "Nữ: Mọi người chấm xem ông này nói thật hay đang chống chế nha! Tập 5 mình sẽ kể tiếp xem sau hôm ở hang đá đó, ai là người cưa ai trước!", txt: "Ông này nói thật hay chống chế? 👇" }
+    ]
+  },
+  {
+    code: "S05", label: "Tập 5 (S05)", title: "Tập 5: Sau cú chạm tay hang đá, ai là người chủ động trước?",
+    meta: "45–55 giây • Timelapse góc hồ + Voice-over + 5s cuối thoại trực tiếp",
+    tip: "Đoạn cuối cắt đột ngột sang tiếng thật hỏi bạn nam tạo cảm giác rất sống động.",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Timelapse 2 đứa ngồi ven hồ + chèn ảnh cũ lớp 12", vo: "Sau cái lần chạm tay trong hang đá Ninh Bình, mình cứ tưởng mình sẽ giữ giá... ai ngờ đổ không phanh luôn!", txt: "CHUYỆN 2 ĐỨA CẤP 3 | TẬP 5 — Ai là người chủ động trước?" },
+      { t: "0:06 – 0:22", cam: "Timelapse bạn nữ lướt điện thoại chỉ bạn nam xem rồi cười", vo: "Hồi đó con gái thích nhưng vẫn ngại lắm. Thế là mình tung chiêu kinh điển của học sinh lớp 12: tự dưng nhắn tin hỏi bài, dù mấy bài đó mình... tự làm được hết rồi!", txt: "Chiêu cũ nhưng hiệu quả: 'Nhắn tin hỏi bài' 😅" },
+      { t: "0:22 – 0:38", cam: "Chèn 1–2 ảnh kỷ yếu/ảnh chụp chung hồi cấp 3", vo: "Cơ mà công bằng mà nói, cái ông bên cạnh mình hồi đó nhìn ngố tàu ít nói thế thôi, chứ tối nào cũng nhắn tin hỏi thăm, có hôm còn [thêm 1 chi tiết thật của 2 bạn]. Đến tận bây giờ sắp cưới rồi hai đứa vẫn cãi nhau xem ai cưa ai trước!", txt: "Nhìn ngố thế thôi chứ cũng tinh tế ra phết..." },
+      { t: "0:38 – 0:50", cam: "CẮT SANG TIẾNG THẬT! Bạn nữ quay sang hỏi thẳng bạn nam", vo: "Nữ: Nói thật trước camera đi, hồi lớp 12 ai thích ai trước?\nNam: Rõ ràng em nhìn anh trước còn gì!\nNữ: (lườm camera) Thôi mọi người phân xử giúp mình đi! Đôi bạn ai chủ động trước?", txt: "Đôi bạn ai chủ động trước? 👇" }
+    ]
+  },
+  {
+    code: "S06", label: "Tập 6 (S06)", title: "Tập 6: Màn tỏ tình tuổi 18 ngố tàu nhất lịch sử",
+    meta: "50 giây • Timelapse đi dạo ven hồ hoàng hôn + Voice-over nữ",
+    tip: "Điền đúng bối cảnh & câu tỏ tình thật của bạn nam ở đoạn giữa trước khi thu âm để nghe chân thật nhất.",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Timelapse 2 đứa đi bộ ven hồ lúc hoàng hôn", vo: "Người ta tỏ tình hoa hồng, nến lung linh... còn cái ông bên cạnh mình hồi 18 tuổi tỏ tình kiểu này đây mọi người ạ.", txt: "CHUYỆN 2 ĐỨA CẤP 3 | TẬP 6 — Màn tỏ tình ngố tàu tuổi 18" },
+      { t: "0:06 – 0:26", cam: "Chèn ảnh lớp 12, Timelapse 2 đứa ngồi ghế đá cười nói", vo: "Hồi đó hai đứa nhắn tin qua lại một thời gian rồi, trong lớp ai cũng nhìn ra là thích nhau lắm, chỉ chờ đúng một câu nói chính thức. Ai ngờ hôm đó [điền bối cảnh thật], ông ấy buông đúng một câu cụt lủn: '[điền câu tỏ tình ngố thật]'.", txt: "Không hoa, không nến... nhưng vẫn gật đầu cái rụp 😂" },
+      { t: "0:26 – 0:46", cam: "Cận cảnh 2 đứa nắm tay đi bộ dưới ánh chiều", vo: "Nghe xong mình đứng hình mất mấy giây luôn. Thế mà chẳng hiểu sao lúc đó vẫn gật đầu cái rụp! Đến giờ nghĩ lại, dù màn tỏ tình hồi 18 tuổi đúng là ngố tàu nhất lịch sử... nhưng đổi lại ông ấy cứ âm thầm ở bên cạnh mình từng ngày như thế. Màn tỏ tình ấn tượng (hoặc ngố) nhất của hai bạn là gì?", txt: "Kể câu tỏ tình của hai bạn đi 👇" }
+    ]
+  },
+  {
+    code: "S07", label: "Tập 7 (S07)", title: "Tập 7 (Đổi góc nhìn): Bạn nam cướp mic kể sự thật hồi cấp 3",
+    meta: "50 giây • Giọng bạn nam Voice-over + Timelapse cà phê/lái xe",
+    tip: "Đổi sang giọng bạn nam kể chậm rãi, thật thà — khán giả đang quen nghe bạn nữ sẽ cực kỳ bất ngờ & thích thú!",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Timelapse 2 đứa ngồi quán cà phê / bạn nam pha nước", vo: "Mấy tập trước toàn nghe bả kể xấu mình, hôm nay mình chính thức cướp mic để kể lại sự thật hồi lớp 11–12 từ góc nhìn của mình nha mọi người!", txt: "TẬP 7: BẠN NAM CƯỚP MIC 🎙️" },
+      { t: "0:06 – 0:26", cam: "Ảnh cũ lớp 11–12 + cảnh 2 đứa cười nói hiện tại", vo: "Thứ nhất, hồi mới chuyển lớp mà năng nổ không phải thích thể hiện đâu, mà tại mới sang lớp chọn hơi khớp, muốn hòa nhập nhanh thôi. Còn chuyện bả bảo lớp 11 coi nhau như người vô hình... nói thật là mình đã để ý bả từ hồi [điền mốc thật] rồi, chỉ tại hồi đó nhát không dám bắt chuyện trước.", txt: "Sự thật: Đã để ý từ lâu nhưng nhát 😅" },
+      { t: "0:26 – 0:48", cam: "Cảnh bạn nam cười trêu bạn nữ", vo: "Còn vụ hang đá Ninh Bình ấy... thật ra không phải mình vô tâm quên đâu. Mà lúc đó đứng gần bả cũng hồi hộp muốn chết, phản xạ đưa tay đỡ đầu thôi, ai ngờ bả nhớ dai gần chục năm trời! Mọi người thấy phiên bản của mình hay của bả đáng tin hơn? Bình luận bênh mình một câu đi nha!", txt: "Phiên bản của ai đáng tin hơn? 👇" }
+    ]
+  },
+  {
+    code: "S08", label: "Tập 8 (S08)", title: "Tập 8: Ngày thi Đại học & vượt qua lời nguyền chia tay",
+    meta: "50 giây • POV lật ảnh cũ + Timelapse 2 đứa làm việc hiện tại",
+    tip: "Đọc giọng trầm ấm, truyền động lực cho các cặp đôi trẻ đang yêu từ thời đi học.",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Cận tay lật ảnh cũ thời đi học / kỷ yếu", vo: "Hồi chuẩn bị thi Đại học, ai cũng bảo tụi mình một câu y hệt nhau: 'Yêu cấp 3 thôi, lên Đại học gặp môi trường mới là toang hết ấy mà.'", txt: "TẬP 8: Lời nguyền 'lên Đại học là chia tay'" },
+      { t: "0:06 – 0:30", cam: "Timelapse 2 đứa ngồi quán cà phê cùng làm việc/học hiện tại", vo: "Thật lòng lúc đó cũng sợ lắm, và đúng thật năm nhất Đại học là giai đoạn thử thách nhất. Nhưng may mắn là tụi mình giữ đúng hai nguyên tắc nhỏ: dù bận mấy tối cũng gọi cho nhau vài phút, và có chuyện khó chịu là nói thẳng, không im lặng đoán già đoán non.", txt: "2 nguyên tắc nhỏ giúp tụi mình đi qua 4 năm ĐH 🤍" },
+      { t: "0:30 – 0:48", cam: "2 đứa cười nhìn nhau hiện tại", vo: "Thế là thoắt cái, không chỉ vượt qua năm nhất, tụi mình đi hết cả Đại học, ra trường đi làm... rồi chuẩn bị nắm tay nhau vào lễ đường luôn! Có cặp đôi nào cũng vượt qua lời nguyền này giống tụi mình không?", txt: "Đôi nào vượt qua lời nguyền ĐH điểm danh! 👇" }
+    ]
+  },
+  {
+    code: "S09", label: "Tập 9 (S09)", title: "Tập 9: Đi dự đám cưới đôi bạn cùng lớp cấp 3",
+    meta: "50 giây • Mini-Vlog thực tế + Voice-over ấm áp",
+    tip: "Quay ngắn từng khoảnh khắc: cầm thiệp mời, lên đồ, không khí sảnh cưới góc rộng, nắm tay nhau về.",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Cận tay cầm thiệp mời cưới -> cảnh 2 đứa lên đồ", vo: "Nhớ hồi Tập 1 mình kể lớp cấp 3 chỉ còn đúng 2 đôi đi tới đám cưới không? Hôm nay tụi mình chính thức đi ăn cưới đôi đầu tiên trong lớp rồi đây!", txt: "TẬP 9: Đi ăn cưới đôi đầu tiên trong lớp cấp 3 💌" },
+      { t: "0:06 – 0:30", cam: "Gặp bạn cũ, góc rộng sân khấu cô dâu chú rể", vo: "Bước vào sảnh cưới gặp lại đám bạn mà ồn ào như giờ ra chơi lớp 12 vậy. Khoảnh khắc nhìn hai đứa bạn nắm tay nhau bước lên sân khấu, tự dưng mình nắm chặt tay cái ông bên cạnh, vừa mừng vừa bồi hồi lạ lắm...", txt: "Vừa mừng cho bạn, vừa thấy bồi hồi..." },
+      { t: "0:30 – 0:48", cam: "Cảnh 2 đứa nắm tay ra về", vo: "Tại vì biết chắc chỉ còn một thời gian ngắn nữa thôi, sang năm 2027, người đứng trên sân khấu đó sẽ là tụi mình. Chúc hai bạn trăm năm hạnh phúc... còn tụi mình về chuẩn bị tiếp cho đám cưới năm sau đây!", txt: "2027 tới lượt tụi mình rồi 💍" }
+    ]
+  },
+  {
+    code: "S10", label: "Tập 10 (S10)", title: "Tập 10: Lần cãi nhau to nhất suýt nữa đường ai nấy đi",
+    meta: "50 giây • Timelapse buổi tối ấm áp / đi bộ ngược sáng + Voice-over",
+    tip: "Giữ chuyện văn minh, không kể xấu nhau mà tập trung vào bài học hạ cái tôi để giữ nhau.",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Cảnh 2 đứa đi bộ buổi tối / ngồi uống trà ấm", vo: "Nhiều người xem kênh hay bảo tụi mình yêu nhau êm đềm quá... Nhưng sự thật là tụi mình cũng từng có một lần cãi nhau to nhất, tưởng chừng đã đường ai nấy đi thật rồi.", txt: "TẬP 10: Lần tụi mình suýt chia tay thật..." },
+      { t: "0:06 – 0:30", cam: "Cảnh sinh hoạt nhẹ nhàng, 2 đứa cùng làm việc nhà/nấu ăn", vo: "Hồi đó cả hai còn trẻ con và cái tôi cao ngút trời, không ai chịu nhường ai, im lặng liền mấy ngày. Đến lúc bình tĩnh lại mới nhận ra: thắng một cuộc cãi vã mà đánh mất người đi cùng mình từ năm 18 tuổi thì chẳng đáng chút nào cả.", txt: "Thắng cãi vã mà mất nhau thì chẳng đáng..." },
+      { t: "0:30 – 0:48", cam: "2 đứa cười làm hòa / nắm tay nhau", vo: "Yêu lâu không phải là không bao giờ cãi nhau, mà là sau mỗi lần cãi nhau, hai đứa vẫn chọn ở lại để sửa cùng nhau. Khi cãi nhau to, trong hai bạn ai thường là người xuống nước trước?", txt: "Cãi nhau ai thường xuống nước trước? 👇" }
+    ]
+  },
+  {
+    code: "S11", label: "Tập 11 (S11)", title: "Tập 11: Soi lại ảnh năm 18 tuổi vs. hiện tại (Glow-up)",
+    meta: "25–30 giây • Video trend ảnh cũ -> hiện tại (nhịp nhanh)",
+    tip: "Chọn nhạc có đoạn beat rơi (drop) đúng lúc chuyển từ ảnh ngố lớp 12 sang cảnh hiện tại siêu lung linh!",
+    scenes: [
+      { t: "0:00 – 0:12", cam: "Chuyển nhanh 3–4 ảnh đồng phục ngố tàu hồi lớp 12", vo: "Đây là nhan sắc hai đứa hồi lớp 12 nhìn chỉ muốn giấu đi cho đỡ quê... Ông này hồi đó đen nhẻm tóc ngố, còn mình thì mặt tròn xoe như cái bánh bao!", txt: "TẬP 11: Tụi mình năm 18 tuổi 😂" },
+      { t: "0:12 – 0:28", cam: "Beat nhạc rơi -> cắt mượt sang 2 đứa hiện tại ăn mặc đẹp nắm tay cười tươi", vo: "Và đây là tụi mình sau bao nhiêu năm lớn lên cùng nhau! Vui nhất là người đứng bên cạnh trong bức ảnh năm 18 tuổi... bây giờ vẫn là người nắm tay mình chuẩn bị làm đám cưới. Mọi người chấm mấy điểm cho màn 'lớn lên cùng nhau' này?", txt: "Chấm mấy điểm cho màn dậy thì cùng nhau này? 👇" }
+    ]
+  },
+  {
+    code: "S12", label: "Tập 12 (S12)", title: "Tập 12: Mở hộp kỷ vật hồi cấp 3 còn giữ đến bây giờ",
+    meta: "50 giây • POV cận cảnh từ trên xuống trên mặt bàn ánh ấm + Voice-over",
+    tip: "Tập kết mùa 1 cực ấm áp và tự nhiên dẫn khán giả sang chặng mới 'Nhật ký cưới 2027'!",
+    scenes: [
+      { t: "0:00 – 0:08", cam: "Cận tay mở hộp/lấy ra món kỷ vật thật từ năm lớp 12", vo: "Hôm nay dọn đồ chuẩn bị cho tương lai hai đứa, tự nhiên mình lôi ra được một thứ từ tận năm lớp 12 của ông này...", txt: "TẬP 12 (Tập cuối phần Cấp 3): Kỷ vật năm lớp 12 🤍" },
+      { t: "0:08 – 0:32", cam: "Quay chậm món kỷ vật + ảnh kỷ niệm 2 đứa", vo: "Nhìn nó cũ kỹ, đơn giản vậy thôi chứ hồi 18 tuổi quý như vàng ấy. Có những thứ chẳng đáng bao nhiêu tiền, nhưng giữ được đến tận lúc sắp về chung một nhà thì lại trở thành vô giá. Cảm ơn mọi người suốt 12 tập qua đã lắng nghe chuyện của tụi mình.", txt: "Cũ kỹ nhưng vô giá..." },
+      { t: "0:32 – 0:48", cam: "2 đứa nắm tay nhau cười nhìn camera", vo: "Từ tuần sau, tụi mình sẽ bước sang chặng mới: Nhật ký chuẩn bị cưới 2027! Món kỷ vật lâu đời nhất của người yêu mà bạn vẫn giữ đến giờ là gì? Kể tụi mình nghe với nha!", txt: "Kỷ vật lâu đời nhất của người yêu bạn còn giữ là gì? 👇" }
+    ]
+  },
+  {
+    code: "D01", label: "Test trí nhớ (D01)", title: "Trí nhớ con gái vs. trí nhớ con trai yêu lâu",
+    meta: "30–35 giây • Quay trực tiếp 1 góc cố định • ĐĂNG THỨ 2 TUẦN 1",
+    tip: "Giữ bí mật câu hỏi số 3 (về bóng đá/game/xe cộ bạn nam mê) để bạn nam trả lời cực nhanh trong 1 giây — tương phản cực buồn cười!",
+    scenes: [
+      { t: "0:00 – 0:04", cam: "2 đứa ngồi cạnh nhau bàn ăn/sofa, bạn nữ nhìn camera tinh nghịch", vo: "Nữ: Test thử xem trí nhớ người yêu bạn có giống ông nhà mình không nha!", txt: "Test trí nhớ người yêu lâu năm 👀" },
+      { t: "0:04 – 0:11", cam: "Zoom nhẹ mặt bạn nam lúc ngơ ra", vo: "Nữ: Câu 1 — Hồi lớp 12 lần đầu chạm tay nhau là ở đâu?\nNam: Ở... trường à? Hay đi xem phim?", txt: "Câu 1: Sai toàn tập ❌" },
+      { t: "0:11 – 0:18", cam: "Bạn nữ nhướn mày hỏi tiếp", vo: "Nữ: Câu 2 — Kỷ niệm ngày yêu nhau là ngày bao nhiêu?\nNam: Tháng... tháng 4... à không tháng 5?", txt: "Câu 2: Suýt ngủ sofa ❌" },
+      { t: "0:18 – 0:27", cam: "Bạn nữ đổi chủ đề cực nhanh", vo: "Nữ: Thế câu 3 — [Hỏi 1 thứ bạn nam mê: đội bóng/game/giá xe] là gì?\nNam: (trả lời vanh vách trong 1 giây, mắt sáng rực!)", txt: "Câu 3: Trả lời không cần nghĩ ✅💀" },
+      { t: "0:27 – 0:33", cam: "Bạn nữ nhìn camera im lặng 2 giây bất lực, bạn nam cười hề hề", vo: "Nữ: Đấy, bộ nhớ chọn lọc đúng nghĩa luôn! Tag ngay cái người có trí nhớ kiểu này vào đây nha!", txt: "Tag ngay người có trí nhớ kiểu này 👇" }
+    ]
+  },
+  {
+    code: "V01", label: "Hẹn hò 100K (V01)", title: "Thử thách hẹn hò 100k quanh góc hồ quen",
+    meta: "40–45 giây • Mini-Vlog cắt nhanh 2–3s/cảnh • ĐĂNG THỨ 6 TUẦN 1",
+    tip: "Mỗi khi tiêu 1 món, hiện số tiền trừ đi ở góc trên màn hình (100k -> 95k -> 65k -> 15k -> 0đ) để giữ người xem theo dõi đến cuối!",
+    scenes: [
+      { t: "0:00 – 0:04", cam: "Bạn nam giơ đúng 1 tờ 100k trước ống kính, bạn nữ cười thách thức", vo: "Hôm nay thử thách cầm đúng 100k đi hẹn hò cuối tuần — xem 2 đứa yêu lâu có bị đói meo không nha!", txt: "Thử thách hẹn hò 100K | Quỹ: 100.000đ" },
+      { t: "0:04 – 0:12", cam: "Cảnh gửi xe & đi bộ ra góc hồ quen", vo: "Đầu tiên gửi xe hết 5k. Tụi mình chọn đúng góc hồ quen từ thời cấp 3, view triệu đô mà lại miễn phí!", txt: "-5.000đ (Gửi xe) -> Còn: 95.000đ" },
+      { t: "0:12 – 0:23", cam: "Cận cảnh mua 2 cốc trà chanh/nước mía + mẹt ăn vặt (nem chua/bánh tráng/xúc xích)", vo: "Tạt ngay vào hàng quen: 2 cốc nước mát 30k, thêm một mẹt ăn vặt 50k. Nhìn ông này ăn là biết có ngon hay không rồi!", txt: "-30k Nước • -50k Ăn vặt -> Còn: 15.000đ" },
+      { t: "0:23 – 0:33", cam: "2 đứa ngồi ghế đá ăn nói chuyện, tranh miếng cuối cùng", vo: "Còn thừa hẳn 15k mua thêm kem/tráng miệng. Tính ra chẳng cần nhà hàng sang chảnh, ngồi đúng người là 100k vẫn vui cả buổi tối!", txt: "-15.000đ (Tráng miệng) -> Còn: 0đ ✅" },
+      { t: "0:33 – 0:42", cam: "2 đứa cụng ly cười tươi, hoàng hôn sau lưng", vo: "Thử thách thành công mỹ mãn! Mọi người bình luận xem ở chỗ bạn 100k đi hẹn hò mua được những gì nha!", txt: "Chỗ bạn 100k hẹn hò được gì? 👇" }
+    ]
+  },
+  {
+    code: "C01", label: "Cưới 2027 (C01)", title: "Yêu từ 18 tuổi bàn chuyện cưới 2027: Sợ nhất điều gì?",
+    meta: "45–55 giây • POV bàn đèn vàng + Voice-over song ca • ĐĂNG CN TUẦN 1",
+    tip: "Rất hợp gu Facebook Reels tối Chủ Nhật! Thu âm giọng 2 bạn thật chậm rãi, ấm áp, lồng nhạc piano nhẹ 8%.",
+    scenes: [
+      { t: "0:00 – 0:06", cam: "Cận cảnh tay mở cuốn sổ ghi 'Kế hoạch cưới 2027' dưới ánh đèn vàng ấm", vo: "Nữ: Yêu nhau từ năm 18 tuổi, ai cũng chúc mừng tụi mình sắp về chung một nhà vào 2027...", txt: "Hành trình cưới 2027 💍" },
+      { t: "0:06 – 0:16", cam: "Góc rộng 2 đứa ngồi cạnh nhau bên bàn cùng xem sổ/điện thoại", vo: "Nam: Nhưng nói thật lòng, lúc ngồi xuống tính chuyện cưới, tụi mình không chỉ háo hức... mà cũng có những nỗi lo rất thật.", txt: "Nỗi lo thật của cặp đôi trẻ..." },
+      { t: "0:16 – 0:28", cam: "Cận tay bạn nam cầm cốc cà phê, cảnh bàn làm việc / đi làm về", vo: "Nam: Mình sợ nhất là bản thân chưa đủ vững vàng về kinh tế, để người con gái đi cùng mình từ hồi đi học phải chịu thiệt thòi.", txt: "Sợ chưa đủ vững vàng để lo cho em" },
+      { t: "0:28 – 0:39", cam: "Bạn nữ lật sổ, cười nhẹ khi bạn nam đưa cốc nước", vo: "Nữ: Còn mình thì chỉ sợ sau này về chung nhà rồi, cơm áo gạo tiền cuốn đi... tụi mình quên mất cách dịu dàng với nhau như hồi 18 tuổi.", txt: "Sợ cuộc sống làm mình quên dịu dàng với nhau" },
+      { t: "0:39 – 0:54", cam: "Timelapse 2 đứa nắm tay đi bộ từ sau lưng lúc chiều tối", vo: "Nam: Nên 2026 này tụi mình chọn đi chậm một chút, cố gắng thêm một chút...\nNữ: ...để 2027 nắm tay nhau bước vào lễ đường trong trạng thái bình yên nhất.", txt: "2026: Xây nền móng — 2027: Xây mái nhà 🤍" }
+    ]
+  }
+];
+
+const CHECKLIST_ITEMS = [
+  "3 giây đầu có chữ tiêu đề rõ ràng ở 1/3 trên màn hình (không mở bằng 'Tiếp nối tập trước')",
+  "Âm thanh giọng nói rõ 100%, nhạc nền nhỏ 5–8% không át tiếng",
+  "Đã bật phụ đề tiếng Việt & soát lỗi chính tả",
+  "Xuất file sạch KHÔNG watermark để đăng độc lập lên TikTok và FB Reels",
+  "Ở lại trả lời 10–15 bình luận đầu tiên trong 30 phút sau khi đăng"
+];
+
+const STATUS_NAMES = ["Chưa quay", "Đã quay", "Đã dựng", "Đã đăng"];
+const STORAGE_KEY = "duan_content_2dua_v1";
+
+let state = loadState();
+let curWeek = 1;
+let curScriptCode = "S01";
+let filterPillar = "ALL";
+let filterStatus = "ALL";
+let searchQuery = "";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.ideas)) return parsed;
+    }
+  } catch (e) {}
+  return {
+    ideas: DEFAULT_IDEAS.map(x => ({ ...x, status: 0, tt: false, fb: false, note: "" })),
+    checklist: CHECKLIST_ITEMS.map(() => false)
+  };
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  renderStats();
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove("show"), 2000);
+}
+function pillarLetter(code) { return (code || "D")[0].toUpperCase(); }
+function pillarShort(code) {
+  const map = { S: "Series Cấp 3", D: "Đời thường", C: "Cưới 2027", V: "Mini-Vlog" };
+  return map[pillarLetter(code)] || "Ý tưởng";
+}
+function findIdea(code) { return state.ideas.find(i => i.code === code); }
+
+function cycleStatus(code, e) {
+  if (e) e.stopPropagation();
+  const item = findIdea(code);
+  if (!item) return;
+  item.status = (item.status + 1) % 4;
+  saveState();
+  renderWeek();
+  renderIdeas();
+  toast(`${code}: ${STATUS_NAMES[item.status]}`);
+}
+function togglePlat(code, plat, e) {
+  if (e) e.stopPropagation();
+  const item = findIdea(code);
+  if (!item) return;
+  item[plat] = !item[plat];
+  if (item.tt || item.fb) item.status = 3;
+  saveState();
+  renderWeek();
+  renderIdeas();
+}
+function updateNote(code, val) {
+  const item = findIdea(code);
+  if (!item) return;
+  item.note = val;
+  saveState();
+}
+
+function renderStats() {
+  const total = state.ideas.length;
+  const counts = [0, 0, 0, 0];
+  state.ideas.forEach(i => counts[i.status || 0]++);
+  document.getElementById("st0").textContent = counts[0];
+  document.getElementById("st1").textContent = counts[1];
+  document.getElementById("st2").textContent = counts[2];
+  document.getElementById("st3").textContent = counts[3];
+  const pct = total ? Math.round((counts[3] / total) * 100) : 0;
+  document.getElementById("pctLabel").textContent = pct + "% hoàn thành";
+  document.getElementById("progressBar").style.width = pct + "%";
+  document.getElementById("topStat").textContent = `${counts[3]}/${total} đã đăng`;
+}
+
+function renderWeek() {
+  const w = WEEKS[curWeek];
+  document.getElementById("weekBatchNote").innerHTML = `<div style="font-size:13px;line-height:1.5;">${w.batch}</div>`;
+  const list = document.getElementById("weekList");
+  list.innerHTML = w.items.map(slot => {
+    const idea = findIdea(slot.code);
+    if (!idea) return "";
+    const hasScript = SCRIPTS.some(s => s.code === idea.code);
+    const p = pillarLetter(idea.code);
+    return `
+      <div class="card">
+        <div class="vid-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:800;color:var(--accent);">${slot.day}</span>
+            <span class="badge b-${p}">${idea.code} • ${pillarShort(idea.code)}</span>
+          </div>
+          <button class="status-btn st-${idea.status}" onclick="cycleStatus('${idea.code}', event)">● ${STATUS_NAMES[idea.status]}</button>
+        </div>
+        <div class="vid-title">${idea.title}</div>
+        <div class="vid-meta">🎬 ${idea.format}</div>
+        <div class="vid-actions">
+          <div class="platform-checks">
+            <span class="plat-chk ${idea.tt ? 'done' : ''}" onclick="togglePlat('${idea.code}','tt',event)">${idea.tt ? '✓' : '○'} TikTok</span>
+            <span class="plat-chk ${idea.fb ? 'done' : ''}" onclick="togglePlat('${idea.code}','fb',event)">${idea.fb ? '✓' : '○'} FB Reels</span>
+          </div>
+          ${hasScript
+            ? `<button class="btn btn-sm btn-primary" onclick="jumpToScript('${idea.code}')">Mở kịch bản →</button>`
+            : `<button class="btn btn-sm" onclick="jumpToIdea('${idea.code}')">Xem ý tưởng →</button>`}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function renderChecklist() {
+  const box = document.getElementById("prePostChecklist");
+  box.innerHTML = CHECKLIST_ITEMS.map((txt, idx) => `
+    <div class="chk-item ${state.checklist[idx] ? 'checked' : ''}" onclick="toggleCheck(${idx})">
+      <div class="chk-box">${state.checklist[idx] ? '✓' : ''}</div>
+      <div class="chk-txt" style="font-size:13.5px;">${txt}</div>
+    </div>
+  `).join("") + `<div style="text-align:right;margin-top:8px;"><button class="btn btn-sm" onclick="resetChecklist()">Bỏ tick để dùng cho clip sau</button></div>`;
+}
+function toggleCheck(i) { state.checklist[i] = !state.checklist[i]; saveState(); renderChecklist(); }
+function resetChecklist() { state.checklist = CHECKLIST_ITEMS.map(() => false); saveState(); renderChecklist(); toast("Đã đặt lại checklist"); }
+
+function renderScripts() {
+  const chips = document.getElementById("scriptChips");
+  chips.innerHTML = SCRIPTS.map(s => `
+    <button class="chip ${s.code === curScriptCode ? 'active' : ''}" onclick="selectScript('${s.code}')">${s.label}</button>
+  `).join("");
+  const sc = SCRIPTS.find(s => s.code === curScriptCode) || SCRIPTS[0];
+  const idea = findIdea(sc.code);
+  document.getElementById("scriptContainer").innerHTML = `
+    <div class="card">
+      <div class="vid-head">
+        <span class="badge b-${pillarLetter(sc.code)}">${sc.code} • ${pillarShort(sc.code)}</span>
+        ${idea ? `<button class="status-btn st-${idea.status}" onclick="cycleStatus('${idea.code}', event);renderScripts();">● ${STATUS_NAMES[idea.status]}</button>` : ''}
+      </div>
+      <h2 style="font-size:17px;margin:8px 0 4px;">${sc.title}</h2>
+      <div class="vid-meta" style="margin-bottom:8px;">${sc.meta}</div>
+      <div class="card-soft" style="margin:0;font-size:13px;">💡 <strong>Mẹo quay:</strong> ${sc.tip}</div>
+    </div>
+    ${sc.scenes.map(r => `
+      <div class="scene-row">
+        <div class="scene-time">⏱ ${r.t}</div>
+        <div class="scene-cam">🎥 <strong>Cảnh quay:</strong> ${r.cam}</div>
+        <div class="scene-vo">${r.vo.replace(/\n/g, '<br>')}</div>
+        <div class="scene-text">Aa Chữ màn hình: ${r.txt}</div>
+      </div>
+    `).join("")}
+    ${idea ? `
+      <div class="card">
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">📝 Ghi chú riêng của 2 bạn cho ${sc.code} (tự động lưu):</label>
+        <textarea class="textarea" placeholder="Ghi thêm câu thoại thật, tên quán, ngày kỷ niệm..." oninput="updateNote('${idea.code}', this.value)">${idea.note || ''}</textarea>
+      </div>
+    ` : ''}
+  `;
+}
+function selectScript(code) { curScriptCode = code; renderScripts(); }
+function toggleVoiceMode() {
+  document.body.classList.toggle("voice-mode");
+  const btn = document.getElementById("voiceModeBtn");
+  const on = document.body.classList.contains("voice-mode");
+  btn.classList.toggle("btn-primary", on);
+  btn.textContent = on ? "👁️ Hiện đủ Cảnh quay" : "🎙️ Chế độ Đọc Thu Âm";
+  toast(on ? "Đã bật chữ lớn để đọc thu âm!" : "Đã hiện lại cảnh quay & chữ màn hình");
+}
+
+function renderIdeas() {
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = state.ideas.filter(i => {
+    if (filterPillar !== "ALL" && pillarLetter(i.code) !== filterPillar) return false;
+    if (filterStatus !== "ALL" && String(i.status) !== filterStatus) return false;
+    if (q) {
+      const hay = `${i.code} ${i.title} ${i.hook} ${i.content} ${i.format} ${i.note || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  document.getElementById("ideasCount").textContent = `Đang hiện ${filtered.length} / ${state.ideas.length} ý tưởng (bấm vào từng thẻ để xem chi tiết & ghi chú)`;
+  document.getElementById("ideasList").innerHTML = filtered.map(i => {
+    const p = pillarLetter(i.code);
+    const hasScript = SCRIPTS.some(s => s.code === i.code);
+    return `
+      <div class="card idea-card" id="idea-${i.code}" onclick="this.classList.toggle('open')">
+        <div class="vid-head">
+          <span class="badge b-${p}">${i.code} • ${pillarShort(i.code)}</span>
+          <button class="status-btn st-${i.status}" onclick="cycleStatus('${i.code}', event)">● ${STATUS_NAMES[i.status]}</button>
+        </div>
+        <div class="vid-title">${i.title}</div>
+        <div class="vid-meta">🎬 ${i.format}</div>
+        <div class="idea-body" onclick="event.stopPropagation()">
+          <div class="kv"><strong>⚡ Hook 3s đầu:</strong> ${i.hook}</div>
+          <div class="kv"><strong>📖 Nội dung & Twist:</strong> ${i.content}</div>
+          <div class="kv"><strong>🎥 Góc quay nhanh:</strong> ${i.shot}</div>
+          <div class="kv"><strong>💬 CTA kéo bình luận:</strong> ${i.cta}</div>
+          <div class="kv" style="margin-top:8px;">
+            <textarea class="textarea" style="min-height:58px;" placeholder="Ghi chú riêng của 2 bạn..." oninput="updateNote('${i.code}', this.value)">${i.note || ''}</textarea>
+          </div>
+          <div class="vid-actions" style="margin-top:8px;">
+            <div class="platform-checks">
+              <span class="plat-chk ${i.tt ? 'done' : ''}" onclick="togglePlat('${i.code}','tt',event)">${i.tt ? '✓' : '○'} TikTok</span>
+              <span class="plat-chk ${i.fb ? 'done' : ''}" onclick="togglePlat('${i.code}','fb',event)">${i.fb ? '✓' : '○'} FB Reels</span>
+            </div>
+            ${hasScript ? `<button class="btn btn-sm btn-primary" onclick="jumpToScript('${i.code}')">Mở kịch bản →</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join("") || `<div class="card" style="text-align:center;color:var(--ink-muted);">Không tìm thấy ý tưởng phù hợp.</div>`;
+}
+
+function switchView(name) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  window.scrollTo(0, 0);
+}
+function jumpToScript(code) { curScriptCode = code; switchView("scripts"); renderScripts(); }
+function jumpToIdea(code) {
+  filterPillar = "ALL"; filterStatus = "ALL"; searchQuery = "";
+  document.getElementById("searchInput").value = "";
+  document.querySelectorAll("#pillarFilters .chip, #statusFilters .chip").forEach((c, idx) => c.classList.toggle("active", c.dataset.p === "ALL" || c.dataset.s === "ALL"));
+  switchView("ideas"); renderIdeas();
+  const el = document.getElementById("idea-" + code);
+  if (el) { el.classList.add("open"); setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 100); }
+}
+
+function openAddModal() { document.getElementById("addModal").classList.add("open"); }
+function closeAddModal() { document.getElementById("addModal").classList.remove("open"); }
+function saveNewIdea() {
+  const p = document.getElementById("newPillar").value;
+  const title = document.getElementById("newTitle").value.trim();
+  if (!title) { toast("Bạn nhập tên ý tưởng trước nhé!"); return; }
+  const same = state.ideas.filter(i => pillarLetter(i.code) === p).length + 1;
+  const code = p + String(same).padStart(2, "0");
+  state.ideas.unshift({
+    code, pillar: pillarShort(code), title,
+    format: "Linh hoạt (Tự thêm)",
+    hook: document.getElementById("newHook").value.trim() || "(Tự nghĩ câu mở 3s)",
+    content: document.getElementById("newContent").value.trim() || "(Chưa ghi chi tiết)",
+    shot: "Quay bằng điện thoại", cta: "Câu hỏi mở tương tác",
+    status: 0, tt: false, fb: false, note: ""
+  });
+  saveState(); renderIdeas(); closeAddModal();
+  document.getElementById("newTitle").value = "";
+  document.getElementById("newHook").value = "";
+  document.getElementById("newContent").value = "";
+  toast(`Đã thêm ${code} vào Kho!`);
+}
+
+function exportCSV() {
+  const headers = ["Mã","Trụ cột","Tên video","Format","Hook 3s","Nội dung","Góc quay","CTA","Trạng thái","TikTok","FB Reels","Ghi chú"];
+  const esc = v => '"' + String((v === null || v === undefined) ? "" : v).replace(/"/g, '""') + '"';
+  const rows = [headers.map(esc).join(",")];
+  state.ideas.forEach(i => {
+    rows.push([i.code, i.pillar, i.title, i.format, i.hook, i.content, i.shot, i.cta, STATUS_NAMES[i.status], i.tt ? "Đã đăng" : "", i.fb ? "Đã đăng" : "", i.note || ""].map(esc).join(","));
+  });
+  const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  downloadBlob(blob, "TienDo_Content_2Dua.csv");
+  toast("Đã xuất file Excel (.csv)!");
+}
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  downloadBlob(blob, "SaoLuu_Content_2Dua.json");
+  toast("Đã tải bản sao lưu!");
+}
+function importBackup(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data && Array.isArray(data.ideas)) {
+        state = data; saveState(); renderAll(); toast("Đã nạp bản sao lưu thành công!");
+      } else toast("File sao lưu không hợp lệ");
+    } catch (err) { toast("Không đọc được file sao lưu"); }
+  };
+  reader.readAsText(f);
+}
+function resetAll() {
+  if (!confirm("Đặt lại toàn bộ trạng thái về 'Chưa quay' như ban đầu?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = loadState(); saveState(); renderAll(); toast("Đã đặt lại toàn bộ tiến độ");
+}
+function downloadBlob(blob, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* Events */
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+document.querySelectorAll("#weekTabs .chip").forEach(c => c.addEventListener("click", () => {
+  curWeek = Number(c.dataset.week);
+  document.querySelectorAll("#weekTabs .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderWeek();
+}));
+document.querySelectorAll("#pillarFilters .chip").forEach(c => c.addEventListener("click", () => {
+  filterPillar = c.dataset.p;
+  document.querySelectorAll("#pillarFilters .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderIdeas();
+}));
+document.querySelectorAll("#statusFilters .chip").forEach(c => c.addEventListener("click", () => {
+  filterStatus = c.dataset.s;
+  document.querySelectorAll("#statusFilters .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderIdeas();
+}));
+document.getElementById("searchInput").addEventListener("input", e => { searchQuery = e.target.value; renderIdeas(); });
+
+function renderAll() {
+  var w = document.getElementById("jsWarn");
+  if (w) w.style.display = "none";
+  renderStats(); renderWeek(); renderChecklist(); renderScripts(); renderIdeas();
+}
+renderAll();
+</script>
+</body>
+</html>
